@@ -798,15 +798,12 @@ function buildCatalogCarModel(spec: CarSpec, srcScene: THREE.Object3D, custom?: 
   });
   model.tailPos = tailBoxes.length ? tailBoxes.map((b) => b.getCenter(new THREE.Vector3())).slice(0, 2) : [new THREE.Vector3(-W * 0.32, H * 0.5, L * 0.48), new THREE.Vector3(W * 0.32, H * 0.5, L * 0.48)];
 const CAR_EXHAUSTS: Record<string, [number, number, number][]> = {
-  koenigsegg_agera: [[-0.08, 0.27, 2.08], [0.08, 0.27, 2.08]],
-  corvette_c7: [[-0.20, 0.34, 2.14], [-0.07, 0.34, 2.14], [0.07, 0.34, 2.14], [0.20, 0.34, 2.14]],
-  nissan_gtr_nismo: [[-0.44, 0.30, 2.28], [-0.30, 0.30, 2.28], [0.30, 0.30, 2.28], [0.44, 0.30, 2.28]],
   mclaren_p1: [[-0.12, 0.71, 2.28], [0.12, 0.71, 2.28]],
-  corvette_z06_c7r: [[-0.21, 0.29, 2.23], [-0.07, 0.29, 2.23], [0.07, 0.29, 2.23], [0.21, 0.29, 2.23]],
-  bugatti_chiron: [[-0.22, 0.28, 2.24], [-0.08, 0.28, 2.24], [0.08, 0.28, 2.24], [0.22, 0.28, 2.24]],
-  corvette_zr1: [[-0.22, 0.28, 2.25], [-0.08, 0.28, 2.25], [0.08, 0.28, 2.25], [0.22, 0.28, 2.25]],
-  vaz_2101_rat: [[-0.42, 0.23, 1.98]],
-  peugeot_504: [[-0.50, 0.24, 2.20], [0.50, 0.24, 2.20]],
+  lamborghini_aventador: [[-0.20, 0.30, 2.34], [-0.07, 0.30, 2.34], [0.07, 0.30, 2.34], [0.20, 0.30, 2.34]],
+  lamborghini_aventador_cop: [[-0.20, 0.30, 2.34], [-0.07, 0.30, 2.34], [0.07, 0.30, 2.34], [0.20, 0.30, 2.34]],
+  ferrari_laferrari: [[-0.56, 0.28, 2.30], [-0.42, 0.28, 2.30], [0.42, 0.28, 2.30], [0.56, 0.28, 2.30]],
+  lamborghini_sesto: [[-0.16, 0.76, 2.15], [0.16, 0.76, 2.15]],
+  shelby_cobra_427: [[-0.78, 0.22, -0.45], [0.78, 0.22, -0.45]],
 };
 
   model.exhaust = (CAR_EXHAUSTS[spec.id] || [[-W * 0.20, 0.28, box.max.z - 0.01], [W * 0.20, 0.28, box.max.z - 0.01]])

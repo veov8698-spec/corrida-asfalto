@@ -288,7 +288,9 @@ export class EngineVoice {
     if (this.startBuf) {
       playRecorded(this.startBuf);
     } else if (this.packName) {
-      loadClip(c, `/sounds/${this.packName}/start.mp3`, false).then((b) => {
+      loadClip(c, `/sounds/${this.packName}/start.ogg`, false)
+      .then((b) => b || loadClip(c, `/sounds/${this.packName}/start.mp3`, false))
+      .then((b) => {
         if (b) { this.startBuf = b; playRecorded(b); }
       });
     }

@@ -205,21 +205,34 @@ const defaults = (): State => ({
     vEngine: 0.8, vMusic: 0.4, vAmbient: 0.6, vFx: 0.8, vUi: 0.6,
     difficulty: 1, assist: 0.5, abs: true, tcs: true, esc: true, camera: 0, auto: true, unit: "kmh",
   } as Settings,
-  selectedCar: "koenigsegg_agera", customs: {}, imported: [], removed: [],
+  selectedCar: "lamborghini_aventador", customs: {}, imported: [], removed: [],
   track: "texas", weather: "clear", time: "golden", laps: 3, mode: "free", aiCount: 3,
   profile: { name: "PILOTO", level: 1, xp: 0, credits: 25000, wins: 0, races: 0, bestLaps: {}, champ: {} },
 });
 
 const CAR_IDS = new Set([
-  "koenigsegg_agera",
-  "corvette_c7",
-  "nissan_gtr_nismo",
+  "lamborghini_aventador",
+  "lamborghini_aventador_cop",
+  "ferrari_laferrari",
   "mclaren_p1",
-  "corvette_z06_c7r",
-  "bugatti_chiron",
-  "corvette_zr1",
-  "vaz_2101_rat",
-  "peugeot_504",
+  "lamborghini_sesto",
+  "audi_rs5",
+  "bmw_m5_f10",
+  "porsche_cayman_r",
+  "dodge_viper",
+  "dodge_challenger_15",
+  "dodge_charger_srt8",
+  "dodge_charger_12",
+  "dodge_charger_70_fnf",
+  "dodge_challenger_70",
+  "shelby_cobra_427",
+  "lamborghini_countach",
+  "chevy_camaro_18",
+  "toyota_camry_18",
+  "ford_fusion_18",
+  "dodge_ram_srt10",
+  "dodge_ram_1500",
+  "dodge_ram_3500",
 ]);
 const KEY = "apex-roam-save-v1";
 function load(): State {
@@ -237,7 +250,7 @@ function load(): State {
       if (merged.removed.length >= CAR_IDS.size) merged.removed = [];
       const hasImported = Array.isArray(merged.imported) && merged.imported.some((m: any) => m?.id === merged.selectedCar);
       if (!hasImported && (!CAR_IDS.has(merged.selectedCar) || merged.removed.includes(merged.selectedCar))) {
-        merged.selectedCar = [...CAR_IDS].find((id) => !merged.removed.includes(id)) || "koenigsegg_agera";
+        merged.selectedCar = [...CAR_IDS].find((id) => !merged.removed.includes(id)) || "lamborghini_aventador";
       }
       merged.track = "texas";
       if (!p.texasReadyV1 || !p.atardecerV1 || !p.solarCinematicV1) {
