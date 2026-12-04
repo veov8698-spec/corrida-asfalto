@@ -445,8 +445,8 @@ export class Vehicle {
         const slideAmt = clamp((sT - slideOnset) * 0.78, 0, 1) * smoothstep(2.8, 7.5, slipSpeed); w.sliding = lerp(w.sliding, slideAmt, 0.28);
         w.temp += (Math.abs(Fx * (wr - vlong)) + Math.abs(Fy * vlat)) * 0.0000028 * h * 60 * 5 - (w.temp - (env.temp + 8)) * (0.012 + spd * 0.0004) * h; w.temp = clamp(w.temp, env.temp, 160);
         w.wear = clamp(w.wear + slipSpeed * Math.abs(Fx + Fy) * 2.5e-12 * h * 60, 0, 1);
-        const wetRoadK = w.pm > 0.25 ? 1.0 : Math.pow(clamp(env.wet, 0, 1), 0.85) * 0.88;
-        w.sprayK = lerp(w.sprayK, w.contact ? wetRoadK * clamp((spd - 3.5) / 16, 0, 1) : 0, 0.22);
+        const wetRoadK = env.wet > 0.16 ? (w.pm > 0.25 ? 1.0 : Math.pow(clamp(env.wet, 0, 1), 0.85) * 0.88) : 0;
+        w.sprayK = lerp(w.sprayK, w.contact && wetRoadK > 0 ? wetRoadK * clamp((spd - 3.5) / 16, 0, 1) : 0, 0.24);
       }
       const vlen = this.vel.length(); if (vlen > 0.01) { const drag = 0.5 * 1.2 * s.cd * s.body.W * s.body.H * 0.8 * vlen; F.addScaledVector(this.vel, -drag); }
       if (wantNitro) {

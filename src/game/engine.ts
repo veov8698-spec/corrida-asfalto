@@ -102,7 +102,7 @@ export class Game {
     this.atm.snap();
     this.menuActive = !!this.cfg.menuPreview;
     this.menuCamBlend = this.menuActive ? 1 : 0;
-    this.menuWetBoost = this.menuActive ? 0.44 : 0;
+    this.menuWetBoost = 0;
     this.atm.onThunder = (d, p) => A.sfxThunder(d, p);
     this.particles = new Particles(this.scene, [1100, 2000, 3200, 4400, 5600][st.quality === "low" ? 0 : st.quality === "medium" ? 1 : st.quality === "high" ? 2 : st.quality === "ultra" ? 3 : 4]);
     this.windTrails = new WindTrails(this.scene, 110);
@@ -142,11 +142,11 @@ export class Game {
     this.livePmrem = new THREE.PMREMGenerator(r);
     this.livePmrem.compileCubemapShader();
     // Retrovisor interno funcional para visão em primeira pessoa
-    this.mirrorRT = new THREE.WebGLRenderTarget(280, 96, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.mirrorRT = new THREE.WebGLRenderTarget(160, 52, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.mirrorRT.texture.wrapS = THREE.RepeatWrapping;
     this.mirrorRT.texture.repeat.x = -1;
     this.mirrorRT.texture.offset.x = 1;
-    this.mirrorCam = new THREE.PerspectiveCamera(44, 280 / 96, 0.35, 500);
+    this.mirrorCam = new THREE.PerspectiveCamera(44, 160 / 52, 0.35, 160);
     const mGrp = new THREE.Group();
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.072, 0.014), new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.4, metalness: 0.6 }));
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.222, 0.058), new THREE.MeshBasicMaterial({ map: this.mirrorRT.texture, toneMapped: false }));
@@ -711,7 +711,7 @@ export class Game {
     this.player.voice = undefined;
     this.paused = false; this.pitStopOpen = false; this.replaying = false; this.onFoot = false; this.dragging = false;
     this.menuActive = true; this.menuUiMode = "menu"; this.menuView = "orbit";
-    this.menuCamBlend = 1.0; this.menuWetBoost = 0.44;
+    this.menuCamBlend = 1.0; this.menuWetBoost = 0;
     this.orbitYaw = 0; this.orbitPitch = 0; this.camZoom = 1;
     this.canvas.style.cursor = "";
     this.state = "racing"; this.hud.state = "racing";
@@ -1454,7 +1454,8 @@ export class Game {
         // Leque cinematográfico de gotículas cristalinas de água saindo sob o pneu para trás e lados:
         // Camada 1 ("splash"): centenas de gotículas esféricas em arco parabólico saindo da banda de rodagem
         // Camada 2 ("spray"): cortina de microgotas discretas de chuva (rain_splatter, zero névoa/mancha)
-        if (w.sprayK > 0.04 && spd > 4) {
+        // Só gera spray/gotículas de água nas rodas quando estiver REALMENTE chovendo!
+        if (atm.cur.rain > 0.06 && w.sprayK > 0.04 && spd > 4) {
           const isMudSpray = w.surf === SURF.mud || w.surf === SURF.dirt;
           const spTint: [number, number, number] | undefined = isMudSpray ? [0.58, 0.48, 0.36] : undefined;
           const wrOff = (w.r || v.spec.wheelR);
@@ -1743,17 +1744,26 @@ export class Game {
     );
     this.mirrorGroup.position.copy(localPos).applyMatrix4(m.root.matrixWorld);
     this.mirrorGroup.quaternion.copy(v.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, -0.14, 0)));
-    // Só re-renderiza câmera traseira a cada 2 frames para manter 60 FPS estáveis
-    if ((this.frame & 1) === 0) {
+    // Re-renderiza espelho interno leve (160x52, sem shadowMap/partículas, a cada 8 frames) -> Primeira Pessoa fluida a 60 FPS!
+    if ((this.frame & 7) === 0) {
       const mPos = v.pos.clone().addScaledVector(v.upv, m.height * 0.86).addScaledVector(v.fwd, -m.length * 0.12);
       this.mirrorCam.position.copy(mPos);
       this.mirrorCam.up.copy(v.upv);
       this.mirrorCam.lookAt(mPos.clone().addScaledVector(v.fwd, -32).addScaledVector(v.upv, 0.25));
       const oldRT = this.renderer.getRenderTarget();
+      const prevShad = this.renderer.shadowMap.autoUpdate;
+      const wasPart = this.particles.mesh.visible;
+      const wasSkid = this.skids.mesh.visible;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.particles.mesh.visible = false;
+      this.skids.mesh.visible = false;
       this.mirrorGroup.visible = false;
       this.renderer.setRenderTarget(this.mirrorRT);
       this.renderer.render(this.scene, this.mirrorCam);
       this.renderer.setRenderTarget(oldRT);
+      this.renderer.shadowMap.autoUpdate = prevShad;
+      this.particles.mesh.visible = wasPart;
+      this.skids.mesh.visible = wasSkid;
       this.mirrorGroup.visible = true;
     }
   }
@@ -1886,13 +1896,14 @@ export class Game {
       case 4: { desired.copy(pos).addScaledVector(yawDir, 5.8 * zMul).add(new THREE.Vector3(0, 1.35 + pitchH, 0)); look.copy(pos).add(new THREE.Vector3(0, 0.7, 0)); fov = 56; rate = 10; break; }
       case 5: { const hp = e.model.hood.clone().applyMatrix4(e.model.root.matrixWorld); desired.copy(hp); look.copy(hp).addScaledVector(v.fwd, 20); roll = -latG * 0.02; fov = clamp(68 * zMul + sp01 * 5.5 + nitroFov * 0.60, 42, 92); rate = 40; break; }
       case 6: {
-        const ey = e.model.eye.clone(); ey.x += latG * 0.025; ey.z += longG * 0.04;
+        e.model.root.updateMatrixWorld(true);
+        const ey = e.model.eye.clone(); ey.x += clamp(latG * 0.014, -0.025, 0.025); ey.z += clamp(longG * 0.012, -0.02, 0.02);
         const hp = ey.applyMatrix4(e.model.root.matrixWorld); desired.copy(hp);
         const yawOff = -this.steerSmooth * 0.05 + this.cabinYaw + (this.keys.KeyZ ? 2.4 : 0);
         const cp = Math.cos(this.cabinPitch);
         const dirv = v.fwd.clone().applyAxisAngle(v.upv, yawOff);
         dirv.multiplyScalar(cp).addScaledVector(v.upv, Math.sin(this.cabinPitch)).normalize();
-        look.copy(hp).addScaledVector(dirv, 20); roll = -latG * 0.015; fov = clamp(72 * (0.4 + 0.6 * zMul) + sp01 * 4.5 + nitroFov * 0.50, 44, 92); rate = 60; break;
+        look.copy(hp).addScaledVector(dirv, 20); roll = -latG * 0.012; fov = clamp(72 * (0.4 + 0.6 * zMul) + sp01 * 4.5 + nitroFov * 0.50, 44, 92); rate = 99; break;
       }
       case 7: { const a = this.camYaw + this.freeYaw + (this.dragging ? 0 : 0.0); const d = this.freeDist; desired.copy(pos).add(new THREE.Vector3(Math.sin(a) * d * Math.cos(this.freePitch), 0.6 + Math.sin(this.freePitch) * d, Math.cos(a) * d * Math.cos(this.freePitch))); if (!this.dragging) this.freeYaw += dt * 0.12; look.copy(pos).add(new THREE.Vector3(0, 0.6, 0)); fov = 50; rate = 8; break; }
       default: { // cinematográfica dinâmica / replay
@@ -1938,6 +1949,9 @@ export class Game {
     } else if (relMode) {
       this.camRel.lerp(this.camTmp.copy(desired).sub(pos), 1 - Math.exp(-rate * dt));
       this.camPos.copy(pos).add(this.camRel);
+    } else if (mode === 5 || mode === 6) {
+      // Primeira pessoa / Capô travados direto no chassi atual (ZERO atraso ou tremor em alta velocidade!)
+      this.camPos.copy(desired);
     } else {
       this.camPos.lerp(desired, 1 - Math.exp(-rate * dt));
     }
